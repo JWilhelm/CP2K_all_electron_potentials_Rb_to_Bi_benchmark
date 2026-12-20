@@ -20,7 +20,7 @@ for e in order[order.index("Rb"):]:
         if not m or "SCF run converged" not in text:
             not_converged.append(f"CP2K {e} r_loc {r}")
             continue
-        energy[r], steps[r] = float(m[-1]), len(re.findall(r"Broy\./Diag", text))
+        energy[r], steps[r] = float(m[-1]), int(re.findall(r"SCF run converged in +(\d+) steps", text)[-1])
     pyscf = json.loads(Path(f"nonrelativistic/pyscf_{e}.json").read_text())
     if not pyscf["converged"]:
         not_converged.append(f"PySCF {e}")

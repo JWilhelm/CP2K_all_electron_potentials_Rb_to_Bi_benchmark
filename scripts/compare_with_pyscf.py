@@ -22,7 +22,7 @@ for e in elements:
         if not m or "SCF run converged" not in text:
             not_converged.append(f"{e} r_loc {r}")
             continue
-        energy[r], steps[r] = float(m[-1]), len(re.findall(r"Broy\./Diag", text))
+        energy[r], steps[r] = float(m[-1]), int(re.findall(r"SCF run converged in +(\d+) steps", text)[-1])
     pyscf = json.loads(Path(f"x2c/pyscf_reference/{e}.json").read_text())["energy_eV"] / hartree_in_eV
     if len(energy) < 3:
         continue
