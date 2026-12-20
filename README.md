@@ -132,14 +132,38 @@ The following 22 runs of 8 elements are not in the table, because the SCF did no
 | Pt | r_loc 0.4, 0.5, 0.6 | |
 | Bi | r_loc 0.4, 0.5, 0.6 | |
 
-Ta, W, Re, Os, Pt, Bi (all three r_loc) and Ir (r_loc 0.6) also did not converge in further runs with up to 800 SCF steps, Broyden `ALPHA` 0.2, 0.1 and 0.05, and electronic temperatures of 1000 K and 3000 K. With Ba (converged with `ALPHA 0.1`) the SCF with X2C converges for 25 of the 32 elements and fails for 7.
+### Further X2C runs with other mixing settings
+
+`x2c/mixing_tests/<El>_<variant>/` contains further runs of these 8 elements with r_loc = 0.5 bohr and `MAX_SCF 800`. The variants are
+
+- `alpha_0.05` and `alpha_0.1`: Broyden `ALPHA 0.05` and `ALPHA 0.1`, 1000 K
+- `alpha_0.1_3000K`: `ALPHA 0.1`, electronic temperature 3000 K
+- `alpha_0.1_nbroyden_4_3000K`: `ALPHA 0.1`, `NBROYDEN 4`, 3000 K
+- `nonrelativistic`: the input of `nonrelativistic/` (`ALPHA 0.2`, 1000 K, no X2C) as a cross-check; the non-relativistic results of all 32 elements are those of `nonrelativistic/`
+
+Number of SCF steps; "yes" = converged (with the total energy in Ha), "no" = not converged, "not started" = only the input is in the folder:
+
+| element | `alpha_0.05` | `alpha_0.1` | `alpha_0.1_3000K` | `alpha_0.1_nbroyden_4_3000K` | `nonrelativistic` |
+|---|---|---|---|---|---|
+| Ba | 466, no | 78, yes (−8134.706292) | 89, yes (−8134.710298) | 329, no | 35, yes |
+| Ta | 272, no | not started | 104, no | 152, no | 38, yes |
+| W | not started | not started | not started | 32, no | not started |
+| Re | 327, no | 327, no | 171, no | 199, no | 44, yes |
+| Os | 477, no | 483, no | 340, no | 346, no | 44, yes |
+| Ir | 337, no | 332, no | 77, yes (−17832.915660) | 144, yes (−17832.915901) | 42, yes |
+| Pt | 336, no | 328, no | 198, no | 196, no | 46, yes |
+| Bi | 410, no | 414, no | 270, no | 313, no | 32, yes |
+
+None of the runs marked "no" reached 800 SCF steps. They were stopped by hand on 19 Dec 2026 at 23:12 and 23:25 (Berlin time), when it was clear that they diverge: energies far from the expected value, several total energies positive, residuals between 1 and 400. The runs marked "not started" were never run, so nothing is known from them; for W only one of the four X2C variants ran (32 steps).
+
+Summary of the X2C runs: Ba converges with `ALPHA 0.1`, and Ir with r_loc = 0.5 bohr converges with `ALPHA 0.2` at 1000 K and with `ALPHA 0.1` at 3000 K. With Ba, the SCF with X2C converges for 25 of the 32 elements. For Ta, W, Re, Os, Pt and Bi no X2C run converged, and Ir with r_loc = 0.6 bohr was not converged either (it was run only with the first input).
 
 Reasons:
 
 - The entries are not the cause. The same atoms with the same entries, basis sets and SCF settings converge without X2C in 32 to 46 SCF steps (table above), and an entry enters a calculation only through the nuclear charge and the atomic start guess.
 - All seven elements have partly filled orbitals (Ta, W, Re, Os, Ir, Pt: 5d; Bi: 6p). Why the SCF with X2C does not converge for them is not known yet. It is an open problem of X2C for these atoms and is investigated separately from the pull request.
 
-No relativistic energy is therefore reported here for Ta, W, Re, Os, Pt and Bi, and for Ir only with r_loc = 0.4 and 0.5 bohr.
+No relativistic energy is therefore reported here for Ta, W, Re, Os, Pt and Bi; for Ba only from the run with `ALPHA 0.1`, and for Ir only with r_loc = 0.4 and 0.5 bohr.
 
 ## Regtest of the pull request
 
@@ -154,6 +178,7 @@ No relativistic energy is therefore reported here for Ta, W, Re, Os, Pt and Bi, 
 | `nonrelativistic/ALL_POTENTIALS_rloc_0.4`, `_0.5`, `_0.6` | `data/ALL_POTENTIALS` of the pull request with r_loc of the heavy elements set to 0.4, 0.5 (as in the pull request) and 0.6 bohr |
 | `nonrelativistic/BASIS_ALL_ELECTRON_CORE_VALENCE_SEPARATED` | basis sets of all 32 elements |
 | `x2c/<El>_rloc_<r>/` | the same runs with spin-free X2C |
+| `x2c/mixing_tests/<El>_<variant>/` | further X2C runs with other mixing settings for the 8 elements that did not converge (r_loc = 0.5 bohr) |
 | `x2c/pyscf_reference/<El>.json` | PySCF spin-free X2C reference (total energy in eV, orbital energies, convergence) |
 | `x2c/BASIS_ALL_ELECTRON_CORE_VALENCE_SEPARATED` | basis sets of all 32 elements |
 | `regtest/` | input, basis set file and output of the new regtest |
@@ -163,11 +188,11 @@ No relativistic energy is therefore reported here for Ta, W, Re, Os, Pt and Bi, 
 
 ## How to rerun
 
-The scripts are the ones used for the tests. They contain the folder names of the original run directory; set these and the path of the CP2K binary before use.
+All commands are run from the top folder of the repository. Before use, set `M` (folder of the CP2K binary) and the path of the Python environment with PySCF in the two `run_all_*.sh` scripts.
 
 1. Entries: `python scripts/new_entries.py <cp2k>/data/ALL_POTENTIALS` inserts the entries into the file of a CP2K source tree without them.
-2. CP2K inputs: `scripts/make_atom_inputs.py` writes the three potential files and the 96 X2C inputs; the non-relativistic inputs are the same without the `&RELATIVISTIC` section.
-3. One CP2K run: `cd nonrelativistic/Xe_rloc_0.5 && cp2k.psmp -i atom.inp -o atom.out`. All runs: `scripts/run_all_nonrelativistic.sh` and `scripts/run_all_x2c.sh`, started in the folder with the run folders (12 runs at a time with 4 OpenMP threads each; one run takes seconds to a few minutes).
-4. PySCF references without relativistic corrections: `python scripts/pbe_atom_nonrelativistic.py Xe nonrelativistic/BASIS_ALL_ELECTRON_CORE_VALENCE_SEPARATED aug-DZVP-MOLOPT-GTH-tier-2-core-valence-separated-20 nonrelativistic/ALL_POTENTIALS_rloc_0.5 > pyscf_Xe.json` (uses `scripts/free_atom_basis.py` to read the CP2K basis set file).
-5. PySCF references with spin-free X2C: `python scripts/free_atom_in_cp2k_basis.py Xe x2c/BASIS_ALL_ELECTRON_CORE_VALENCE_SEPARATED aug-DZVP-MOLOPT-GTH-tier-2-core-valence-separated-20` (uses `scripts/pbe_x2c_atom.py`).
-6. Tables: `scripts/compare_nonrelativistic.py` and `scripts/compare_with_pyscf.py` read the unpacked CP2K outputs and the PySCF json files and write the two tables.
+2. CP2K inputs: copy `data/ALL_POTENTIALS` of CP2K with the pull request to `./ALL_POTENTIALS`, then `python scripts/make_atom_inputs.py` writes `x2c/<El>_rloc_<r>/atom.inp`. The non-relativistic inputs are the same without the `&RELATIVISTIC` section.
+3. CP2K runs: `scripts/run_all_x2c.sh` runs all inputs in `x2c/`, `scripts/run_all_nonrelativistic.sh` all inputs in `nonrelativistic/` (12 runs at a time with 4 OpenMP threads each). A single run: `cd nonrelativistic/Xe_rloc_0.5 && cp2k.psmp -i atom.inp -o atom.out`.
+4. PySCF references without relativistic corrections: `scripts/run_all_nonrelativistic.sh` also starts them, in `nonrelativistic/`, as `python ../scripts/pbe_atom_nonrelativistic.py <El> BASIS_ALL_ELECTRON_CORE_VALENCE_SEPARATED <basis set> ALL_POTENTIALS_rloc_0.5 > pyscf_<El>.json` (reads the CP2K basis set file with `scripts/free_atom_basis.py`).
+5. PySCF references with spin-free X2C: `python scripts/free_atom_in_cp2k_basis.py <El> x2c/BASIS_ALL_ELECTRON_CORE_VALENCE_SEPARATED <basis set>` (uses `scripts/pbe_x2c_atom.py`).
+6. Tables: `python scripts/compare_nonrelativistic.py` and `python scripts/compare_with_pyscf.py` read the gzipped CP2K outputs and the PySCF json files and write `table_of_all_elements_nonrelativistic.md` and `table_of_all_elements.md`.
